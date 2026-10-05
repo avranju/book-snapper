@@ -1,0 +1,39 @@
+[package]
+name = "booksnapper"
+version = "0.1.0"
+description = "Photographs an e-book one page at a time"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+lopdf = "0.34"
+base64 = "0.22"
+
+[dependencies.windows]
+version = "0.58"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_System_Threading",
+    "Win32_System_WinRT",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Media_Ocr",
+    "Graphics_Imaging",
+    "Security_Cryptography",
+    "Storage_Streams",
+    "Foundation",
+    "Foundation_Collections",
+]
+
+[profile.release]
+strip = true
+lto = true

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Snapper</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="setup-view">
+    <h1>&#128214; Book Snapper</h1>
+    <p class="tagline">Photographs an e-book one page at a time.</p>
+
+    <section class="card">
+      <h2><span class="step">1</span> Which window is the book?</h2>
+      <div class="row">
+        <select id="window-list"></select>
+        <button id="refresh-windows" title="Refresh the list">&#8635;</button>
+      </div>
+      <div class="row">
+        <button id="snap-left" class="secondary">&#11013;&#65039; Snap the book left &mdash; Book Snapper goes right</button>
+      </div>
+      <p class="hint">Open your book first, then pick its window here. Windows with
+        &ldquo;Kindle&rdquo; in the name are listed first. Snapping makes the window
+        tall and narrow &mdash; Kindle then shows one page at a time. Snap
+        <i>before</i> setting the trim or a click spot.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">2</span> Where should the pages go?</h2>
+      <div class="row">
+        <input id="out-dir" type="text" readonly placeholder="Choose a folder..." />
+        <button id="browse">Browse&hellip;</button>
+      </div>
+      <div class="row">
+        <label class="inline-label" for="book-name">Book name:</label>
+        <input id="book-name" type="text" placeholder="e.g. Locked In Locked Out" />
+      </div>
+      <p class="hint">Pages are saved into a subfolder with the book's name.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="step">3</span> Options</h2>
+      <div class="row">
+        <label class="inline-label" for="method">Turn pages by:</label>
+        <select id="method">
+          <option value="right" selected>Pressing the Right-arrow key</option>
+          <option value="pagedown">Pressing Page Down</option>
+          <option value="space">Pressing the Spacebar</option>
+          <option value="click">Clicking a spot on the window</option>
+        </select>
+      </div>
+      <div class="row" id="click-row" hidden>
+        <button id="pick-spot">Pick the spot&hellip;</button>
+        <span id="spot-status" class="hint">No spot chosen yet</span>
+      </div>
+      <div class="row">
+        <label class="inline-label" for="delay">Seconds between pages:</label>
+        <input id="delay" type="number" min="0.3" step="0.1" value="1.5" />
+      </div>
+      <div class="row">
+        <label class="inline-label" for="max-pages">How many pages:</label>
+        <input id="max-pages" type="number" min="1" step="1" placeholder="automatic" />
+        <span class="hint">Leave blank to stop when the book ends.</span>
+      </div>
+      <label class="check"><input id="split" type="checkbox" />
+        Two pages show at once &mdash; split each picture down the middle</label>
+      <label class="check"><input id="trim" type="checkbox" />
+        Trim edges off every picture</label>
+      <div class="row indent">
+        <button id="trim-preview" class="secondary">&#128247; Take a test picture &amp; set the trim&hellip;</button>
+      </div>
+      <div id="trim-row" class="row trim-grid" hidden>
+        <label>Top <input id="trim-top" type="number" min="0" value="80" /></label>
+        <label>Bottom <input id="trim-bottom" type="number" min="0" value="40" /></label>
+        <label>Left <input id="trim-left" type="number" min="0" value="0" /></label>
+        <label>Right <input id="trim-right" type="number" min="0" value="0" /></label>
+        <span class="hint">pixels</span>
+      </div>
+      <label class="check"><input id="make-pdf" type="checkbox" checked />
+        Combine everything into one PDF at the end</label>
+      <label class="check"><input id="make-txt" type="checkbox" checked />
+        Also save the book's text as a .txt file (OCR)</label>
+    </section>
+
+    <button id="start" class="big">&#9654;&#65039; Start capturing</button>
+    <p class="hint center">Book Snapper hides itself while it works.
+      Press <b>Esc</b> at any time to stop.</p>
+    <p id="setup-error" class="error" hidden></p>
+  </main>
+
+  <main id="run-view" hidden>
+    <h1>&#128248; Working&hellip;</h1>
+    <p id="progress" class="progress-text">Starting&hellip;</p>
+    <button id="stop" class="big stop">&#9632; Stop</button>
+    <p class="hint center">You can also press <b>Esc</b> to stop.</p>
+  </main>
+
+  <main id="done-view" hidden>
+    <h1 id="done-title">&#9989; Done!</h1>
+    <p id="done-summary" class="progress-text"></p>
+    <button id="open-folder" class="big">&#128193; Open the folder</button>
+    <button id="again" class="big secondary">Capture another book</button>
+  </main>
+
+  <div id="trim-modal" hidden>
+    <div class="modal-box">
+      <h2>Set the trim</h2>
+      <p class="hint">Drag the four blue lines. The dimmed edges are what gets
+        cut off every picture.</p>
+      <div id="trim-stage">
+        <img id="trim-img" alt="test picture of the book window" />
+        <div class="shade" id="shade-top"></div>
+        <div class="shade" id="shade-bottom"></div>
+        <div class="shade" id="shade-left"></div>
+        <div class="shade" id="shade-right"></div>
+        <div class="hline" id="line-top"></div>
+        <div class="hline" id="line-bottom"></div>
+        <div class="vline" id="line-left"></div>
+        <div class="vline" id="line-right"></div>
+      </div>
+      <p id="trim-readout" class="hint center"></p>
+      <div class="row modal-buttons">
+        <button id="trim-use">&#9989; Use these edges</button>
+        <button id="trim-cancel" class="secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
