@@ -3,3 +3,4 @@ src-tauri/target/
 *.exe
 .impeccable/
 HANDOFF.md
+.DS_Store

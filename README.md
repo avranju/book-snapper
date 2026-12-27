@@ -1,7 +1,7 @@
 # 📖 Book Snapper
 
-A small Windows desktop app that saves you from doing something tedious by hand: **it turns the
-page of an e-book, takes a screenshot, and repeats**, then uses Windows' own built-in OCR
+A small macOS desktop app that saves you from doing something tedious by hand: **it turns the
+page of an e-book, takes a screenshot, and repeats**, then uses macOS' own built-in OCR
 (text recognition) to turn those pictures back into a text file.
 
 ![Book Snapper next to a Kindle window](docs/sample.png)
@@ -26,8 +26,8 @@ Afterwards it can optionally:
 
 - trim the edges and split two-page spreads,
 - combine the pictures into one PDF,
-- read the text out of the pictures with **Windows' built-in OCR engine**
-  (`Windows.Media.Ocr`, part of Windows itself, works offline) and save it as a `.txt` file.
+- read the text out of the pictures with **macOS' built-in OCR engine**
+  (the Vision framework, part of macOS itself, works offline) and save it as a `.txt` file.
 
 It does **not** remove, bypass or break any copy protection or DRM. It doesn't open,
 decrypt or read e-book files, and it doesn't talk to Amazon or any other service. It sees nothing
@@ -44,15 +44,38 @@ people's books. The software comes with no warranty (see [LICENSE](LICENSE)).
 
 ## Download
 
-Get the installer from the [Releases page](../../releases). It's a standard Windows installer.
+Get the disk image from the [Releases page](../../releases), open it, and drag
+**Book Snapper** into your Applications folder.
 
-- The installer isn't code-signed, so Windows SmartScreen will warn you the first time.
-  Click **More info**, then **Run anyway**.
-- Windows 10 or 11 only.
+- The app isn't code-signed or notarized, so Gatekeeper will warn you the first time.
+  Right-click the app, choose **Open**, then click **Open** again.
+- macOS 10.15 or later.
+
+### Permissions
+
+The first time you use Book Snapper it asks for two permissions, both under
+**System Settings → Privacy & Security**:
+
+1. **Screen Recording** — to take the pictures of the book window (and to see
+   window titles in the picker). macOS may ask you to quit and reopen the app
+   after granting it.
+2. **Accessibility** — to focus the book window, move it when you snap it to
+   half the screen, send the page-turn keys and clicks, and watch for **Esc**.
+
+If you'd rather grant them by hand, add Book Snapper to each list in those
+settings panes.
+
+> **The app doesn't appear in one of those lists?** macOS only lists apps that
+> have a *valid code signature* — an unsigned bundle can't get a stable
+> identity, so its permission request is silently dropped and there is no “+”
+> button to add it yourself. Book Snapper's build ad-hoc-signs the app (see
+> below); if you built it yourself and hit this, re-run `npx tauri build`
+> (it signs automatically) and reinstall.
 
 ## How to use it
 
-1. Open your book in its reader app (tested with the Microsoft Store **Kindle** app).
+1. Open your book in its reader app (tested with the Mac **Kindle** app and
+   **Apple Books**).
 2. In Book Snapper, **pick the book's window** from the list. "Snap the book left" puts the book
    on the left half of the screen and Book Snapper on the right. Kindle then shows one page at a
    time.
@@ -64,17 +87,32 @@ Get the installer from the [Releases page](../../releases). It's a standard Wind
 
 ## Building from source
 
-You need Node.js (LTS), Rust (via rustup) and the Visual Studio 2022 C++ Build Tools.
+You need Node.js (LTS), Rust (via rustup) and the Xcode Command Line Tools
+(`xcode-select --install`).
 
-```powershell
+```sh
 npm install
 npx tauri dev      # run it
-npx tauri build    # make the installer (src-tauri\target\release\bundle\nsis\)
+npx tauri build    # make the .app and .dmg (src-tauri/target/release/bundle/)
 ```
 
 Built with [Tauri 2](https://tauri.app): a Rust back end (`src-tauri/src/main.rs`) and a plain
 HTML/CSS/JavaScript front end (`src/`). Run the tests with `cargo test` in `src-tauri`. The OCR
 test reads `src-tauri/test-fixtures/screenshot.png`, the same sample picture shown above.
+
+`npx tauri build` **ad-hoc signs** the app (`bundle.macOS.signingIdentity: "-"`
+in `tauri.conf.json`). This isn't a Developer ID signature — Gatekeeper still
+warns on first launch — but it gives the bundle a valid, stable identity, which
+macOS requires before it will list the app under Privacy & Security →
+Accessibility / Screen Recording. Without it the app can never be granted
+access. To ship a copy that doesn't trip Gatekeeper at all, get an Apple
+Developer account, set `signingIdentity` to your *Developer ID Application*
+identity, and notarize the build.
+
+The back end talks to macOS directly, with no extra SDKs: CoreGraphics
+(`CGWindowListCreateImage` for the pictures, `CGEvent` for the keys and clicks),
+the Accessibility API (for focusing and moving other apps' windows) and the
+Vision framework (for OCR).
 
 ## Licence
 

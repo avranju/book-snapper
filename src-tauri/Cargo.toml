@@ -15,24 +15,10 @@ serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 lopdf = "0.34"
 base64 = "0.22"
-
-[dependencies.windows]
-version = "0.58"
-features = [
-    "Win32_Foundation",
-    "Win32_Graphics_Gdi",
-    "Win32_Graphics_Dwm",
-    "Win32_System_Threading",
-    "Win32_System_WinRT",
-    "Win32_UI_Input_KeyboardAndMouse",
-    "Win32_UI_WindowsAndMessaging",
-    "Media_Ocr",
-    "Graphics_Imaging",
-    "Security_Cryptography",
-    "Storage_Streams",
-    "Foundation",
-    "Foundation_Collections",
-]
+# macOS platform layer: CoreGraphics window capture + events, Accessibility
+# API for focusing/moving other apps' windows, Vision framework for OCR.
+objc = "0.2"
+libc = "0.2"
 
 [profile.release]
 strip = true

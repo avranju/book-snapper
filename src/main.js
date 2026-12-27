@@ -16,7 +16,7 @@
     trimTop: $("trim-top"), trimBottom: $("trim-bottom"),
     trimLeft: $("trim-left"), trimRight: $("trim-right"),
     makePdf: $("make-pdf"), makeTxt: $("make-txt"), start: $("start"), stop: $("stop"),
-    progress: $("progress"), setupError: $("setup-error"),
+    progress: $("progress"), setupError: $("setup-error"), openSettings: $("open-settings"),
     doneTitle: $("done-title"), doneSummary: $("done-summary"),
     openFolder: $("open-folder"), again: $("again"),
   };
@@ -70,16 +70,26 @@
   // ---------- window list ----------
   async function refreshWindows() {
     const keep = els.winList.value;
-    const wins = await invoke("list_windows");
+    let wins;
+    try {
+      wins = await invoke("list_windows");
+    } catch (e) {
+      failWithSettingsShortcut(String(e));
+      return;
+    }
     wins.sort((a, b) => {
-      const ak = a.title.toLowerCase().includes("kindle") ? 0 : 1;
-      const bk = b.title.toLowerCase().includes("kindle") ? 0 : 1;
-      return ak - bk || a.title.localeCompare(b.title);
+      const key = (t) => {
+        t = t.toLowerCase();
+        if (t.includes("kindle")) return 0;
+        if (t.endsWith("books")) return 1; // Apple Books
+        return 2;
+      };
+      return key(a.title) - key(b.title) || a.title.localeCompare(b.title);
     });
     els.winList.innerHTML = "";
     for (const w of wins) {
       const opt = document.createElement("option");
-      opt.value = String(w.hwnd);
+      opt.value = String(w.windowId);
       opt.textContent = w.title;
       els.winList.appendChild(opt);
     }
@@ -100,10 +110,33 @@
     els.setupError.hidden = false;
   }
 
+  // When a permission is missing, offer a one-click jump to the right
+  // System Settings pane instead of making the user hunt for it.
+  function failWithSettingsShortcut(msg) {
+    fail(msg);
+    const m = msg.toLowerCase();
+    let pane = null;
+    let label = "";
+    if (m.includes("accessibility")) {
+      pane = "accessibility";
+      label = "Open Accessibility Settings";
+    } else if (m.includes("screen recording")) {
+      pane = "screen";
+      label = "Open Screen Recording Settings";
+    }
+    if (pane) {
+      els.openSettings.textContent = label;
+      els.openSettings.onclick = () => invoke("open_privacy_settings", { pane });
+      els.openSettings.hidden = false;
+    } else {
+      els.openSettings.hidden = true;
+    }
+  }
+
   // ---------- pick click spot ----------
   els.pickSpot.addEventListener("click", async () => {
-    const hwnd = parseInt(els.winList.value, 10);
-    if (!hwnd) { fail("Pick the book window first (step 1)."); return; }
+    const windowId = parseInt(els.winList.value, 10);
+    if (!windowId) { fail("Pick the book window first (step 1)."); return; }
     els.setupError.hidden = true;
     let n = 5;
     els.spotStatus.textContent =
@@ -116,7 +149,7 @@
       }
     }, 1000);
     try {
-      const [dx, dy] = await invoke("pick_click_spot", { hwnd });
+      const [dx, dy] = await invoke("pick_click_spot", { windowId });
       clickSpot = { dx, dy };
       els.spotStatus.textContent = `Spot saved ✓ (${dx}, ${dy} inside the window)`;
     } catch (e) {
@@ -130,9 +163,10 @@
   // ---------- start / stop ----------
   els.start.addEventListener("click", async () => {
     els.setupError.hidden = true;
+    els.openSettings.hidden = true;
 
-    const hwnd = parseInt(els.winList.value, 10);
-    if (!hwnd) { fail("Pick the book window in step 1."); return; }
+    const windowId = parseInt(els.winList.value, 10);
+    if (!windowId) { fail("Pick the book window in step 1."); return; }
     if (!els.outDir.value) { fail("Choose a folder to save into (step 2)."); return; }
     if (els.method.value === "click" && !clickSpot) {
       fail("You chose “Clicking a spot” — use the Pick-the-spot button first.");
@@ -141,7 +175,7 @@
 
     const delaySec = parseFloat(els.delay.value) || 1.5;
     const args = {
-      hwnd,
+      windowId,
       outDir: els.outDir.value,
       book: els.bookName.value.trim() || "Book",
       method: els.method.value,
@@ -162,7 +196,7 @@
     try {
       await invoke("start_capture", { args });
     } catch (e) {
-      fail(String(e));
+      failWithSettingsShortcut(String(e));
       return;
     }
     els.progress.textContent = "Starting…";
@@ -196,6 +230,7 @@
     els.doneSummary.textContent = text;
     show("done");
     await appWindow.unminimize();
+    await invoke("activate_self");
     await appWindow.setFocus();
   });
 
@@ -205,19 +240,20 @@
     els.doneSummary.textContent = String(ev.payload);
     show("done");
     await appWindow.unminimize();
+    await invoke("activate_self");
     await appWindow.setFocus();
   });
 
   // ---------- snap the book window to the left half ----------
   $("snap-left").addEventListener("click", async () => {
-    const hwnd = parseInt(els.winList.value, 10);
-    if (!hwnd) { fail("Pick the book window first (step 1)."); return; }
+    const windowId = parseInt(els.winList.value, 10);
+    if (!windowId) { fail("Pick the book window first (step 1)."); return; }
     els.setupError.hidden = true;
     try {
-      await invoke("snap_left", { hwnd });
+      await invoke("snap_left", { windowId });
       await invoke("snap_self_right");
     } catch (e) {
-      fail(String(e));
+      failWithSettingsShortcut(String(e));
     }
   });
 
@@ -289,14 +325,14 @@
   }
 
   $("trim-preview").addEventListener("click", async () => {
-    const hwnd = parseInt(els.winList.value, 10);
-    if (!hwnd) { fail("Pick the book window first (step 1)."); return; }
+    const windowId = parseInt(els.winList.value, 10);
+    if (!windowId) { fail("Pick the book window first (step 1)."); return; }
     els.setupError.hidden = true;
     let shot;
     try {
-      shot = await invoke("capture_preview", { hwnd });
+      shot = await invoke("capture_preview", { windowId });
     } catch (e) {
-      fail(String(e));
+      failWithSettingsShortcut(String(e));
       return;
     }
     await appWindow.setFocus(); // taking the shot fronted the book window
