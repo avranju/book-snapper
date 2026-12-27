@@ -1,6 +1,7 @@
 node_modules/
 src-tauri/target/
 *.exe
+*.p8
 .impeccable/
 HANDOFF.md
 .DS_Store
